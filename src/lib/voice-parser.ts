@@ -68,8 +68,25 @@ export function parseVoiceCommand(text: string): ParsedCommand | null {
 export function findCustomer(name: string, customers: Customer[]): Customer | undefined {
   const key = normalizeName(name);
   if (!key) return undefined;
+
+  const exact = customers.find((customer) => normalizeName(customer.name) === key);
+  if (exact) return exact;
+
+  const nameWords = name
+    .normalize("NFKD")
+    .toLocaleLowerCase("hi")
+    .replace(/[़ًٌٍَُِّْٰ]/g, "")
+    .match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (nameWords.length !== 1) return undefined;
+
+  const firstName = normalizeName(nameWords[0]);
   return customers.find((customer) => {
-    const existing = normalizeName(customer.name);
-    return existing === key || existing.startsWith(key) || key.startsWith(existing);
+    const existingWords = customer.name
+      .normalize("NFKD")
+      .toLocaleLowerCase("hi")
+      .replace(/[़ًٌٍَُِّْٰ]/g, "")
+      .match(/[\p{L}\p{N}]+/gu) ?? [];
+    const existingFirstName = existingWords[0];
+    return existingFirstName !== undefined && normalizeName(existingFirstName) === firstName;
   });
 }
